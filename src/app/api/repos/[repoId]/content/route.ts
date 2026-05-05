@@ -11,6 +11,7 @@ import { createServerSupabaseClient, createServiceRoleClient } from "@/lib/supab
 import { getFileContent, createOctokit } from "@/lib/github/api";
 import { applyPatches, PatchOperation } from "@/lib/patcher/patch";
 import { NextResponse } from "next/server";
+import prettier from "prettier";
 
 export async function PUT(
   request: Request,
@@ -106,7 +107,18 @@ export async function PUT(
           },
         }));
 
-        const updatedContent = applyPatches(content, patches);
+        let updatedContent = applyPatches(content, patches);
+        
+        // Format with prettier to ensure clean layout
+        try {
+          updatedContent = await prettier.format(updatedContent, {
+            filepath: filePath,
+            singleQuote: true,
+            trailingComma: "es5",
+          });
+        } catch (e) {
+          console.warn(`Prettier failed for ${filePath}, skipping formatting:`, e);
+        }
         
         // If no changes were applied, skip this file
         if (updatedContent === content) {
